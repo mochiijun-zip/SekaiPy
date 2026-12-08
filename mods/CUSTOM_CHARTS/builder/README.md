@@ -1,4 +1,6 @@
-# GridlessSekai6 Custom Chart Builder (Mod)
+# SekaiPy
+
+**GridlessSekai6 Custom Chart Builder (Mod)**, maintained by [mochiijun-zip](https://github.com/mochiijun-zip).
 
 A modified version of the official [GridlessSekai6](https://github.com/UnknownSekai/GridlessSekai6) custom chart builder, with live jacket previews, a chart converter, more input formats, automatic setup and a fix for alternate vocal jackets.
 
@@ -45,7 +47,17 @@ Playing custom charts requires GridlessSekai6 **0.1.0-beta** or newer.
 
 Keep the whole builder folder together. The `bases/` folder is required.
 
-### Windows
+### Windows (.exe, recommended)
+
+1. Download `SekaiPy-windows-x64.zip` from the [releases page](https://github.com/mochiijun-zip/SekaiPy/releases).
+2. Extract the **whole** zip.
+3. Run `SekaiPy\SekaiPy.exe`. Python and FFmpeg are not needed.
+
+The executable is not code-signed, so Windows SmartScreen may warn you. Choose **More info → Run anyway** only if you downloaded it from the page above.
+
+To build it yourself, with Python 3.12 installed, run `python build_exe.py` inside the builder folder. The result is in `dist/SekaiPy/`.
+
+### Windows (from source)
 
 1. Double-click **`iniciar.bat`**.
 2. Wait for the first-run setup (internet required). It:
@@ -168,6 +180,9 @@ builder/
 ├── main.py             Tkinter interface
 ├── autosetup.py        First-run installation          (new)
 ├── iniciar.bat         Windows launcher                (new)
+├── build_exe.py        Builds the standalone .exe      (new)
+├── selftest.py         Compile check for the .exe      (new)
+├── no_fmod_hook.py     Keeps FMOD out of the .exe      (new)
 ├── jacket_preview.py   Jacket thumbnail widget         (new)
 ├── charts.py           Chart loading and conversion    (modified)
 ├── encode.py           Compiler for .chart.gs6         (modified)
@@ -178,6 +193,8 @@ builder/
 ```
 
 ## Testing status
+
+The release workflow builds the `.exe` on Windows and compiles a test chart with it before publishing.
 
 Tested on Linux:
 

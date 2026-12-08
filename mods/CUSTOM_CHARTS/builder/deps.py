@@ -5,8 +5,10 @@ import importlib.metadata
 import os
 import re
 import shutil
+import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# in the packaged .exe, bases/ and FFmpeg sit next to the executable
+HERE = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
 BASES = os.path.join(HERE, "bases")
 
 # (pip name, import name, minimum version); keep in sync with requirements.txt

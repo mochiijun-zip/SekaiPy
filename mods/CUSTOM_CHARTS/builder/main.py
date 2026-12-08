@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tkinter as tk
 import uuid
@@ -1389,6 +1390,10 @@ def report_problems(found: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--selftest"]:
+        import selftest
+
+        raise SystemExit(selftest.run(App, sys.argv[2]))
     autosetup.run()
     found = deps.problems()
     if found:

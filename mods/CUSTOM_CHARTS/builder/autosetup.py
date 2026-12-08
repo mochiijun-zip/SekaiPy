@@ -71,10 +71,16 @@ def install_ffmpeg(folder: str = deps.HERE) -> None:
                     while chunk := src.read(1 << 20):
                         out.write(chunk)
                 os.replace(part, os.path.join(folder, wanted))
+            licence = next((n for n in z.namelist() if n.endswith("/LICENSE")), None)
+            if licence:
+                with open(os.path.join(folder, "FFMPEG-LICENSE.txt"), "wb") as out:
+                    out.write(z.read(licence))
 
 
 def run() -> None:
     """Fetch what is missing. Failures are printed; deps.problems() reports what is left."""
+    if getattr(sys, "frozen", False):
+        return  # the .exe ships everything, and its sys.executable is not Python
     try:
         if packages_missing():
             install_packages()

@@ -1,0 +1,51 @@
+name: Build Windows release
+
+on:
+  push:
+    branches: ["1.15.1"]
+    paths:
+      - mods/CUSTOM_CHARTS/builder/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAG: builder-v1.0.0
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: mods/CUSTOM_CHARTS/builder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the exe
+        run: python build_exe.py
+      - name: Test the exe by compiling a chart
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/SekaiPy/SekaiPy.exe -ArgumentList "--selftest", "$PWD/selftest.log" -PassThru
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "self-test timed out" }
+          Get-Content selftest.log
+          if ($p.ExitCode -ne 0) { throw "self-test failed" }
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/SekaiPy -DestinationPath SekaiPy-windows-x64.zip
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Windows x64 build. Extract the whole zip and run SekaiPy\SekaiPy.exe. Python and FFmpeg are not needed. FFmpeg (GPL) comes from https://www.gyan.dev/ffmpeg/builds/; its license is included."
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG SekaiPy-windows-x64.zip --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $env:TAG SekaiPy-windows-x64.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "SekaiPy builder 1.0.0" --notes $notes
+          }
