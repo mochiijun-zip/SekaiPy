@@ -55,7 +55,17 @@ def _compile(app_class, folder: str) -> None:
     data = app._collect()
     if not data:
         raise RuntimeError("the test project did not validate")
-    encode.compile_chart(data, deps.BASES, os.path.join(folder, "out"), log=lambda m: None)
+    outputs = encode.compile_chart(data, deps.BASES, os.path.join(folder, "out"), log=lambda m: None)
+
+    import gs6_import
+
+    restored = os.path.join(folder, "restored")
+    gs6_import.extract(outputs[0], restored)
+    app._use_import_folder(restored)
+    app._load_import_folder()
+    if not app._collect():
+        raise RuntimeError("the imported .gs6 did not validate")
+    app._import_tmp = None  # the folder is removed with the test folder
     app.destroy()
 
 

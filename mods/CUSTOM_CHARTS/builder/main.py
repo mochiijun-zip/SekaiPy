@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -146,6 +147,12 @@ def gen_double_uuid() -> str:
     return f"{uuid.uuid4()}_{uuid.uuid4()}"
 
 
+def double_uuid_from_name(name: str) -> str:
+    """The same name always gives the same identifier, still in the required v4 form."""
+    digest = hashlib.sha256(name.strip().lower().encode("utf-8")).digest()
+    return "_".join(str(uuid.UUID(bytes=part, version=4)) for part in (digest[:16], digest[16:]))
+
+
 def validate_double_uuid(s: str) -> bool:
     parts = s.strip().split("_")
     if len(parts) != 2:
@@ -193,8 +200,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("GridlessSekai6 Custom Chart Builder")
-        self.geometry("880x720")
-        self.minsize(760, 600)
+        self.geometry("1000x720")
+        self.minsize(900, 600)
 
         self.chart_rows: list[ChartRow] = []
         self.mv_rows: list[MVRow] = []
@@ -221,6 +228,7 @@ class App(tk.Tk):
             side="right", padx=6
         )
         ttk.Button(bar, text="Import .zip…", command=self.import_zip).pack(side="right")
+        ttk.Button(bar, text="Import .gs6…", command=self.import_gs6).pack(side="right", padx=(6, 0))
         ttk.Button(
             bar,
             text="Import from UntitledCharts…",
@@ -653,6 +661,32 @@ class App(tk.Tk):
         ).pack(side="left", padx=6)
         ttk.Button(rowf, text="Copy", command=self._copy_identifier).pack(side="left")
 
+        custom = ttk.LabelFrame(tab, text="Custom ID from a name", padding=8)
+        custom.pack(fill="x", padx=10, pady=14)
+        ttk.Label(
+            custom,
+            wraplength=800,
+            justify="left",
+            text=(
+                "Type a name you can remember, such as yourname/songname. The same name always "
+                "creates the same identifier, so you can update the chart later. Anyone using "
+                "the same name gets the same identifier."
+            ),
+        ).pack(anchor="w", pady=(0, 6))
+        self.id_name = tk.StringVar()
+        ttk.Entry(custom, textvariable=self.id_name, width=40).pack(side="left")
+        ttk.Button(custom, text="Create ID", command=self._identifier_from_name).pack(
+            side="left", padx=6
+        )
+
+    def _identifier_from_name(self):
+        name = self.id_name.get().strip()
+        if not name:
+            self.status.set("Type a name first.")
+            return
+        self.identifier.set(double_uuid_from_name(name))
+        self.status.set(f"Identifier created from '{name}'.")
+
     def _build_converter_tab(self, nb):
         tab = ttk.Frame(nb, padding=8)
         nb.add(tab, text="Converter")
@@ -1065,12 +1099,57 @@ class App(tk.Tk):
             return
         self.status.set(f"Imported {os.path.basename(path)}, fields repopulated.")
 
-    def _load_from_zip(self, path: str):
+    def import_gs6(self):
+        path = filedialog.askopenfilename(
+            title="Import a compiled chart",
+            filetypes=[("Compiled chart", "*.gs6"), ("All", "*.*")],
+        )
+        if not path:
+            return
+
+        import threading
+
+        import gs6_import
+
+        folder = tempfile.mkdtemp(prefix="gs6chart_")
+        self.status.set(f"Importing {os.path.basename(path)}…")
+        self.config(cursor="watch")
+
+        def worker():
+            try:
+                gs6_import.extract(path, folder, lambda m: self.after(0, self.status.set, m))
+            except Exception as e:
+                self.after(0, done, str(e))
+                return
+            self.after(0, done, None)
+
+        def done(error: str | None):
+            self.config(cursor="")
+            try:
+                if error:
+                    raise ValueError(error)
+                self._use_import_folder(folder)
+                self._load_import_folder()
+            except Exception as e:
+                self.status.set("Import failed.")
+                messagebox.showerror("Import failed", str(e))
+                return
+            self.status.set(f"Imported {os.path.basename(path)}. Charts came back as LevelData.")
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _use_import_folder(self, folder: str):
         if self._import_tmp and os.path.isdir(self._import_tmp):
             shutil.rmtree(self._import_tmp, ignore_errors=True)
-        self._import_tmp = tempfile.mkdtemp(prefix="gs6chart_")
+        self._import_tmp = folder
+
+    def _load_from_zip(self, path: str):
+        self._use_import_folder(tempfile.mkdtemp(prefix="gs6chart_"))
         with zipfile.ZipFile(path) as z:
             z.extractall(self._import_tmp)
+        self._load_import_folder()
+
+    def _load_import_folder(self):
         info_path = os.path.join(self._import_tmp, "ChartInfo.json")
         if not os.path.isfile(info_path):
             raise ValueError("ChartInfo.json not found in the zip.")

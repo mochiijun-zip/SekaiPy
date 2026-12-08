@@ -30,6 +30,8 @@ A modified version of the official [GridlessSekai6](https://github.com/UnknownSe
 | **Jacket preview** | Live thumbnails for the main jacket and each alternate vocal, with a warning for non-square images. |
 | **Converter tab** | Convert a single chart between formats using [rg-converters](https://pypi.org/project/rg-converters/). |
 | **More chart inputs** | `.mmws`, `.ccmmws`, `.unchmmws`, `.pjsk` and `.bdon`. |
+| **`.gs6` import** | Turn a compiled chart back into an editable project. |
+| **Custom IDs** | Create a reproducible identifier from a name. |
 | **Automatic setup** | Missing Python packages are installed at launch. On Windows, Python and FFmpeg can be fetched too. |
 
 ## Platform support
@@ -128,6 +130,8 @@ Leave empty for a single-vocal song. Otherwise, name the default vocal, then giv
 
 The identifier (two version 4 UUIDs joined by `_`) names your chart. **Keep it** to update a published chart instead of creating a duplicate.
 
+**Custom ID from a name:** type something like `yourname/songname` and click **Create ID**. The same name (ignoring letter case) always gives the same identifier. It stays in the UUID format, and anyone using the same name gets the same identifier.
+
 ### Converter
 
 Pick a chart, choose the output format and click **Convert…**. Features that the output format cannot represent are lost, so keep your original file.
@@ -155,9 +159,12 @@ Pick a chart, choose the output format and click **Convert…**. Features that t
 | --- | --- |
 | **Build .zip…** | Editable project. Share it or reopen it later. |
 | **Import .zip…** | Restores every field from a project. |
+| **Import .gs6…** | Rebuilds the project from a compiled chart (see below). |
 | **Compile .chart.gs6…** | Playable `.android.chart.gs6` and `.ios.chart.gs6` files. |
 | **Import from UntitledCharts…** | Downloads a level from [untitledcharts.com](https://untitledcharts.com). |
 | **Import from CC Archive…** | Downloads a chart from [cc.milkbun.org](https://cc.milkbun.org). |
+
+A `.gs6` import is not a copy of the original files: charts come back as LevelData (`.json`), audio as WAV decoded from the compressed game audio, jackets at 740×740 and videos re-encoded. Recompiling loses a little more quality, so keep the original `.zip` when you have it. Only import and share charts you have permission to use.
 
 After an online import, check the preview audio and fill in the remaining required fields.
 
@@ -184,6 +191,7 @@ builder/
 ├── selftest.py         Compile check for the .exe      (new)
 ├── no_fmod_hook.py     Keeps FMOD out of the .exe      (new)
 ├── jacket_preview.py   Jacket thumbnail widget         (new)
+├── gs6_import.py       Reads compiled .gs6 charts     (new)
 ├── charts.py           Chart loading and conversion    (modified)
 ├── encode.py           Compiler for .chart.gs6         (modified)
 ├── deps.py             Dependency checks
@@ -201,6 +209,7 @@ Tested on Linux:
 - Android and iOS compilation with six difficulties and an alternate vocal with its own jacket, using generated test audio and a small test chart.
 - Conversion from SUS to every output format, and loading the results back (except UntitledSekai, which is export only).
 - Package installation into a clean virtual environment.
+- `.gs6` round trip (Android and iOS files): identifier, combo counts, jackets, audio length and music video.
 
 Not yet tested:
 
