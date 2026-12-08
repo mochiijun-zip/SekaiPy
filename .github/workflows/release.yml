@@ -2,7 +2,7 @@ name: Build Windows release
 
 on:
   push:
-    branches: ["1.15.1"]
+    branches: ["0.1"]
     paths:
       - mods/CUSTOM_CHARTS/builder/**
       - .github/workflows/release.yml
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  TAG: builder-v1.0.0
+  TAG: v0.1
 
 jobs:
   windows:
@@ -47,5 +47,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:TAG SekaiPy-windows-x64.zip --clobber --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create $env:TAG SekaiPy-windows-x64.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "SekaiPy builder 1.0.0" --notes $notes
+            gh release create $env:TAG SekaiPy-windows-x64.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "SekaiPy 0.1" --notes $notes
           }
